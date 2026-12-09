@@ -32,7 +32,7 @@ export default defineConfig({
   fullyParallel: true,
   // Playwright defaults to half the cores, which is 1 worker on CI's 2-core
   // runner -- so every project ran serially there despite `fullyParallel`.
-  workers: process.env.CI ? '100%' : undefined,
+  ...(process.env.CI && { workers: '100%' }),
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [

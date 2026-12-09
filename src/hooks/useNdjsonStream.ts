@@ -14,7 +14,7 @@ async function ndjsonStream<T>({
   batchSize = 50,
 }: {
   filepath: string
-  signal?: AbortSignal
+  signal: AbortSignal
   onMeta?: (meta: NdJsonMeta) => void
   onBatch?: (batch: T[]) => void
   batchSize?: number
@@ -29,7 +29,7 @@ async function ndjsonStream<T>({
   let batch: T[] = []
 
   for await (const obj of readNDJSONStream<T>(response.body)) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
 
     if (isMetaRow(obj)) {
       onMeta?.(obj)

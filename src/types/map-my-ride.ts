@@ -1,4 +1,4 @@
-import type { Simplify } from 'type-fest'
+import type { Simplify, UnknownRecord } from 'type-fest'
 
 export interface OAuthResponse {
   access_token: string
@@ -52,8 +52,8 @@ export interface Workout {
   updated_datetime: string
   reference_key: string
   source: string
-  attachments?: Record<string, unknown>
-  sharing?: Record<string, unknown>
+  attachments?: UnknownRecord
+  sharing?: UnknownRecord
   notes: string
   aggregates: {
     distance_total: number
@@ -75,7 +75,7 @@ export interface Workout {
     power_avg?: number
   }
   has_time_series: boolean
-  time_series?: Record<string, unknown> // could type
+  time_series?: UnknownRecord // could type
   activity_type?: string
   _links: Links<
     | 'self'

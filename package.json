@@ -61,7 +61,7 @@
     "react": "^19",
     "react-dom": "^19",
     "react-leaflet": "^5",
-    "ts-extras": "^2"
+    "ts-extras": "^3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4",
@@ -86,7 +86,7 @@
     "lighthouse-audit-utils": "^1",
     "tailwindcss": "^4",
     "tsx": "^4",
-    "type-fest": "^5",
+    "type-fest": "^6",
     "typescript": "^7",
     "vite": "^8",
     "vitest": "^5"
