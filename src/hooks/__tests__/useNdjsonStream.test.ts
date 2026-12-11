@@ -54,18 +54,8 @@ describe('useNdjsonStream', () => {
     vi.unstubAllGlobals()
   })
 
-  it('collects every row, in the order the file lists them', async () => {
+  it('collects every row in file order, with the total read off the `_meta` row rather than counted', async () => {
     const ROWS = buildRows(5)
-    mockFetch(ROWS)
-
-    const { result } = renderHook(() => useNdjsonStream<Row>('/w.ndjson'))
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(result.current.data).toEqual(ROWS)
-  })
-
-  it("reads the total off the file's `_meta` row rather than counting", async () => {
-    const ROWS = buildRows(2)
     // The row is the file's own claim about its length, so the UI can show
     // progress before the rest of it has streamed in.
     mockFetch([{ _meta: { total: 900 } }, ...ROWS])
@@ -77,12 +67,13 @@ describe('useNdjsonStream', () => {
   })
 
   it('leaves the total unset when the file carries no meta row', async () => {
-    mockFetch(buildRows(3))
+    const ROWS = buildRows(3)
+    mockFetch(ROWS)
 
     const { result } = renderHook(() => useNdjsonStream<Row>('/w.ndjson'))
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(result.current.total).toBeNull()
+    expect(result.current).toMatchObject({ total: null, data: ROWS })
   })
 
   it('paints the first batch before the whole file has been read', async () => {
