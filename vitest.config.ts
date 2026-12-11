@@ -10,6 +10,8 @@ export default defineConfig({
     // A spy declared once for a `describe` starts each case empty, so a
     // `toHaveBeenCalledWith` cannot pass on a call from the case before it.
     clearMocks: true,
+    // A global a case stubs, like `fetch`, is put back before the next case.
+    unstubGlobals: true,
     globals: true,
     watch: false,
     root: '.',
