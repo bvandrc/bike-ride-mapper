@@ -67,7 +67,7 @@ describe('useNdjsonStream', () => {
     })
   })
 
-  it('starts over when the url changes, dropping what the old file still sends', async () => {
+  it('starts over when the url changes, ignoring whatever the old file still does', async () => {
     const first = mockOpenNdjsonFetch<Row>()
     const { result, rerender } = renderHook(
       ({ url }) => useNdjsonStream<Row>(url, { batchSize: 1 }),
@@ -78,15 +78,17 @@ describe('useNdjsonStream', () => {
 
     const second = mockOpenNdjsonFetch<Row>()
     rerender({ url: '/b.ndjson' })
-    // The old file is still open, and rows it sends after the switch must not
-    // land on the new url's data.
+    // The old file is still open: neither the rows it sends after the switch
+    // nor its run ending may reach the new url's state.
     first.push([{ id: 99 }])
     first.close()
     second.push([{ id: 2 }])
-    second.close()
 
     await waitFor(() => expect(result.current.data).toContainEqual({ id: 2 }))
-    expect(result.current.data).toEqual([{ id: 2 }])
+    expect(result.current).toMatchObject({ data: [{ id: 2 }], isLoading: true })
     expect(fetch).toHaveBeenLastCalledWith('/b.ndjson', expect.anything())
+
+    second.close()
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
   })
 })
