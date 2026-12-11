@@ -50,50 +50,39 @@ describe('build-workouts-ndjson', () => {
   })
 
   it('heads the file with the total, then one workout per line', async () => {
-    const { meta, rows } = await runScript({
-      'a.json': WORKOUT,
-      'b.json': WORKOUT,
-    })
+    const result = await runScript({ 'a.json': WORKOUT, 'b.json': WORKOUT })
 
-    expect(meta).toEqual({ _meta: { total: 2 } })
-    expect(rows).toEqual([WORKOUT, WORKOUT])
+    expect(result).toEqual({
+      meta: { _meta: { total: 2 } },
+      rows: [WORKOUT, WORKOUT],
+    })
   })
 
-  it('counts what it wrote, not what it read', async () => {
-    const { meta, rows } = await runScript({
+  it('leaves out a workout whose path is flagged as wrong, and counts only what it wrote', async () => {
+    const result = await runScript({
       'kept.json': WORKOUT,
       'flagged.json': buildWorkout({ pathHasIssue: true }),
     })
 
-    expect(meta).toEqual({ _meta: { total: 1 } })
-    expect(rows).toEqual([WORKOUT])
-  })
-
-  it('leaves out a workout whose path is flagged as wrong', async () => {
-    const { rows } = await runScript({
-      'flagged.json': buildWorkout({ pathHasIssue: true }),
-    })
-
-    expect(rows).toEqual([])
+    expect(result).toEqual({ meta: { _meta: { total: 1 } }, rows: [WORKOUT] })
   })
 
   it('leaves out a workout missing a field the map needs', async () => {
     for (const field of REQUIRED_FIELDS) {
-      const { rows } = await runScript({
+      const result = await runScript({
         // @ts-expect-error -- a file on disk can lack what the type promises,
         // which is what the script guards against.
         'incomplete.json': omit(WORKOUT, [field]),
       })
 
-      expect(rows, field).toEqual([])
+      expect(result, field).toEqual({ meta: { _meta: { total: 0 } }, rows: [] })
     }
   })
 
   it('writes a file with a zero total rather than none at all', async () => {
     // The app fetches this path either way, so an absent file is a 404.
-    const { meta, rows } = await runScript({})
+    const result = await runScript({})
 
-    expect(meta).toEqual({ _meta: { total: 0 } })
-    expect(rows).toEqual([])
+    expect(result).toEqual({ meta: { _meta: { total: 0 } }, rows: [] })
   })
 })
