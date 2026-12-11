@@ -10,11 +10,29 @@ export default defineConfig({
     // A spy declared once for a `describe` starts each case empty, so a
     // `toHaveBeenCalledWith` cannot pass on a call from the case before it.
     clearMocks: true,
-    environment: 'happy-dom',
     globals: true,
     watch: false,
     root: '.',
-    include: ['./{src,scripts}/**/*.{test,spec}.*'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/playwright/**'],
+    projects: [
+      // The app runs in a browser, so its suites get a DOM.
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['./src/**/*.{test,spec}.*'],
+          environment: 'happy-dom',
+        },
+      },
+      // The scripts run under Node, so theirs keep Node's own globals.
+      {
+        extends: true,
+        test: {
+          name: 'scripts',
+          include: ['./scripts/**/*.{test,spec}.*'],
+          environment: 'node',
+        },
+      },
+    ],
   },
 })

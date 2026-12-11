@@ -12,7 +12,7 @@ type Row = { id: number }
  * Lets a case observe the hook mid-stream, which is the state batching exists
  * for and which a body delivered in one chunk never stays in long enough to see.
  */
-const mockOpenFetch = ({ ok = true, status = 200 } = {}) => {
+const mockOpenFetch = (init: ResponseInit = {}) => {
   let controller: ReadableStreamDefaultController<Uint8Array>
   const body = new ReadableStream<Uint8Array>({
     start(c) {
@@ -22,7 +22,7 @@ const mockOpenFetch = ({ ok = true, status = 200 } = {}) => {
 
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok, status, statusText: 'Not Found', body }))
+    vi.fn(async () => new Response(body, init))
   )
 
   return {
@@ -37,11 +37,8 @@ const mockOpenFetch = ({ ok = true, status = 200 } = {}) => {
 }
 
 /** Stubs `fetch` to serve the rows as a complete NDJSON body, the way the static file is fetched. */
-const mockFetch = (
-  rows: (Row | NdJsonMeta)[],
-  { ok = true, status = 200 } = {}
-) => {
-  const stream = mockOpenFetch({ ok, status })
+const mockFetch = (rows: (Row | NdJsonMeta)[], init: ResponseInit = {}) => {
+  const stream = mockOpenFetch(init)
   stream.push(rows)
   stream.close()
 }
@@ -98,7 +95,7 @@ describe('useNdjsonStream', () => {
   })
 
   it('reports a failed request instead of an empty map', async () => {
-    mockFetch([], { ok: false, status: 404 })
+    mockFetch([], { status: 404, statusText: 'Not Found' })
 
     const { result } = renderHook(() => useNdjsonStream<Row>('/w.ndjson'))
 
@@ -108,19 +105,26 @@ describe('useNdjsonStream', () => {
     })
   })
 
-  it('starts over when the url changes', async () => {
-    mockFetch(buildRows(2))
-
+  it('starts over when the url changes, dropping what the old file still sends', async () => {
+    const first = mockOpenFetch()
     const { result, rerender } = renderHook(
-      ({ url }) => useNdjsonStream<Row>(url),
+      ({ url }) => useNdjsonStream<Row>(url, { batchSize: 1 }),
       { initialProps: { url: '/a.ndjson' } }
     )
-    await waitFor(() => expect(result.current.data).toHaveLength(2))
+    first.push([{ id: 1 }])
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 1 }]))
 
-    mockFetch(buildRows(1))
+    const second = mockOpenFetch()
     rerender({ url: '/b.ndjson' })
+    // The old file is still open, and rows it sends after the switch must not
+    // land on the new url's data.
+    first.push([{ id: 99 }])
+    first.close()
+    second.push([{ id: 2 }])
+    second.close()
 
-    // Not appended to what the first url gave: the second file replaces it.
-    await waitFor(() => expect(result.current.data).toHaveLength(1))
+    await waitFor(() => expect(result.current.data).toContainEqual({ id: 2 }))
+    expect(result.current.data).toEqual([{ id: 2 }])
+    expect(fetch).toHaveBeenLastCalledWith('/b.ndjson', expect.anything())
   })
 })
