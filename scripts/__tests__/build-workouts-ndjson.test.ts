@@ -1,4 +1,4 @@
-import { omit } from 'es-toolkit'
+import { mapValues, omit } from 'es-toolkit'
 import { vol } from 'memfs'
 
 import type { CustomWorkout, NdJsonMeta } from '@/types'
@@ -75,13 +75,8 @@ const REQUIRED_FIELDS = [
 /** Writes the workouts to the fake `workouts/` folder and runs the script, returning what it wrote. */
 const runScript = async (workouts: Record<string, CustomWorkout>) => {
   vol.reset()
-  vol.fromJSON(
-    Object.fromEntries(
-      Object.entries(workouts).map(([name, data]) => [
-        `${PROJECT}/workouts/${name}`,
-        JSON.stringify(data),
-      ])
-    ),
+  vol.fromNestedJSON(
+    { workouts: mapValues(workouts, (data) => JSON.stringify(data)) },
     PROJECT
   )
   // The script does its work on import, so each run needs a fresh module.
