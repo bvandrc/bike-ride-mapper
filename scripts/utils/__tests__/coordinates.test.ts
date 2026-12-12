@@ -31,10 +31,8 @@ describe('getMaxDistanceFeet', () => {
 
   it('refuses a route with nothing to measure between', () => {
     for (const points of [
-      // No points at all.
-      [],
-      // One point, so no pair to measure.
-      [buildPoint(0)],
+      [], // no points at all
+      [buildPoint(0)], // one point, so no pair to measure
     ]) {
       expect(
         () => getMaxDistanceFeet(points),
