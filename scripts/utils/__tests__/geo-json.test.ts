@@ -36,8 +36,8 @@ describe('simplifyGeoJson', () => {
 
   it('refuses a collection that is not one route', () => {
     for (const collection of [
-      buildLineCollection(),
-      buildLineCollection(WANDERING_LINE, WANDERING_LINE),
+      buildLineCollection(), // no features at all
+      buildLineCollection(WANDERING_LINE, WANDERING_LINE), // more than one feature
     ]) {
       expect(
         () => simplifyGeoJson(collection, { tolerance: 0.001 }),
