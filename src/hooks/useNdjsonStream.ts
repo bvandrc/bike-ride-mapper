@@ -82,7 +82,11 @@ export function useNdjsonStream<T>(
       .catch((err) => {
         if (err?.name !== 'AbortError') setError(err)
       })
-      .finally(() => setIsLoading(false))
+      .finally(() => {
+        // An aborted run settles after the next one has started, so it leaves
+        // the loading state to that run.
+        if (!ctrl.signal.aborted) setIsLoading(false)
+      })
 
     return () => ctrl.abort()
   }, [url, batchSize])
